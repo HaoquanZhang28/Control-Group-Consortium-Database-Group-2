@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}Not found · Control Group Consortium{% endblock %}
+
+{% block content %}
+  <section class="not-found">
+    <p class="eyebrow">404</p>
+    <h1>This page isn’t in the database.</h1>
+    <p class="lede">The address may be mistyped, or the page may have moved.</p>
+    <a class="button" href="{{ url_for('overview') }}">Back to overview</a>
+  </section>
+{% endblock %}

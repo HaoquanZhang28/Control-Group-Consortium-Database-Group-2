@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+
+{% block content %}
+  {{ ui.page_header("Consortium Overview", "Shared facilities, equipment, staff and funding across member institutions — at a glance.") }}
+  {{ ui.filter_bar(filter_fields, filters, filter_labels, url_for('overview')) }}
+  {{ ui.messages(errors) }}
+  {{ ui.stat_cards(stats) }}
+
+  <div class="overview-grid">
+    <section class="panel">
+      <header class="panel-header">
+        <div>
+          <h2>Experiment Sessions by Month</h2>
+          <p class="panel-note">Completed, planned and cancelled sessions.</p>
+        </div>
+        <a class="link" href="{{ url_for('page', name='research', start=filters.start, end=filters.end) }}">Details</a>
+      </header>
+
+      {% if monthly %}
+        <ul class="legend" aria-hidden="true">
+          <li><span class="key key-completed"></span>Completed</li>
+          <li><span class="key key-planned"></span>Planned</li>
+          <li><span class="key key-cancelled"></span>Cancelled</li>
+        </ul>
+        <div class="month-chart">
+          {% for m in monthly %}
+            <div class="month-row">
+              <span class="month-label">{{ m.month | fmt('month') }}</span>
+              <span class="stack" role="img"
+                    aria-label="{{ m.completed_sessions }} completed, {{ m.planned_sessions }} planned, {{ m.cancelled_sessions }} cancelled">
+                <span class="seg seg-completed" style="width: {{ (m.completed_sessions * m.scale) | round(1) }}%"></span>
+                <span class="seg seg-planned" style="width: {{ (m.planned_sessions * m.scale) | round(1) }}%"></span>
+                <span class="seg seg-cancelled" style="width: {{ (m.cancelled_sessions * m.scale) | round(1) }}%"></span>
+              </span>
+              <span class="month-total num">{{ m.total }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="empty">No experiment sessions in this period.</p>
+      {% endif %}
+    </section>
+
+    <section class="panel">
+      <header class="panel-header">
+        <div>
+          <h2>Needs Attention</h2>
+          <p class="panel-note">Items that may need follow-up.</p>
+        </div>
+      </header>
+      <ul class="attention">
+        {% for a in attention %}
+          <li>
+            <a href="{{ a.href }}" class="{{ 'is-warn' if a.warn }}">
+              <span class="attention-dot" aria-hidden="true"></span>
+              <span class="attention-label">{{ a.label }}</span>
+              <strong class="attention-value">{{ a.value }}</strong>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
+
+  <h2 class="section-title">Explore the database</h2>
+  <section class="modules" aria-label="Database sections">
+    {% for key, title, desc, queries in modules %}
+      <a class="module" href="{{ url_for('page', name=key) }}">
+        <span class="module-index">{{ '%02d' % loop.index }}</span>
+        <h3>{{ title }}</h3>
+        <p>{{ desc }}</p>
+        <span class="module-queries">Queries {{ queries }}</span>
+      </a>
+    {% endfor %}
+  </section>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+
+{% block title %}{{ page.title }} · Control Group Consortium{% endblock %}
+
+{% block content %}
+  {{ ui.page_header(page.title, page.lede, url_for('export', name=active, **filters)) }}
+  {{ ui.filter_bar(filter_fields, filters, filter_labels, url_for('page', name=active)) }}
+  {{ ui.messages(errors) }}
+  {{ ui.stat_cards(stats) }}
+
+  <nav class="jump" aria-label="On this page">
+    {% for s in sections %}<a href="#{{ s.key }}">{{ s.title }}</a>{% endfor %}
+  </nav>
+
+  {% for s in sections %}
+    {{ ui.data_panel(s, url_for('export', name=active, section=s.key, **filters)) }}
+  {% endfor %}
+{% endblock %}

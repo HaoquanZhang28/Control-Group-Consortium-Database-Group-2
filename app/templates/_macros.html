@@ -1,0 +1,115 @@
+{# Reusable building blocks shared by every page. #}
+
+{% macro page_header(title, lede, export_url=None) %}
+  <div class="page-header">
+    <div>
+      <h1>{{ title }}</h1>
+      {% if lede %}<p class="lede">{{ lede }}</p>{% endif %}
+    </div>
+    {% if export_url %}
+      <a class="button button-ghost" href="{{ export_url }}">Export CSV</a>
+    {% endif %}
+  </div>
+{% endmacro %}
+
+
+{% macro filter_bar(fields, values, labels, action) %}
+  <form class="filters" method="get" action="{{ action }}">
+    {% for name in fields %}
+      <label class="field">
+        <span>{{ labels[name] }}</span>
+        <input type="{{ 'datetime-local' if name == 'at' else 'date' }}"
+               name="{{ name }}" value="{{ values[name] }}"
+               min="2026-01-01" max="2026-12-31{{ 'T23:59' if name == 'at' else '' }}">
+      </label>
+    {% endfor %}
+    <div class="filter-actions">
+      <button class="button" type="submit">Apply</button>
+      <a class="button button-quiet" href="{{ action }}">Reset</a>
+    </div>
+  </form>
+{% endmacro %}
+
+
+{% macro messages(errors) %}
+  {% if errors %}
+    <div class="notice" role="status">
+      {% for e in errors %}<p>{{ e }}</p>{% endfor %}
+    </div>
+  {% endif %}
+{% endmacro %}
+
+
+{% macro stat_cards(stats) %}
+  <section class="stats" aria-label="Summary">
+    {% for label, value, kind in stats %}
+      <article class="stat">
+        <span class="stat-label">{{ label }}</span>
+        <strong class="stat-value">{{ value | fmt(kind) }}</strong>
+      </article>
+    {% endfor %}
+  </section>
+{% endmacro %}
+
+
+{% macro cell(row, c) %}
+  {%- set v = row[c.key] -%}
+  {%- if c.kind == 'bar' -%}
+    {%- set w = v | width(c.max if c.scale == 'max' else c.scale) -%}
+    {%- set flag = (c.low is defined and v is not none and v < c.low) or (c.high is defined and v is not none and v > c.high) -%}
+    <div class="bar-cell{{ ' is-warn' if flag }}">
+      <span class="bar" aria-hidden="true"><span style="width: {{ w }}%"></span></span>
+      <span class="num">{{ v | fmt(c.fmt) }}</span>
+    </div>
+  {%- elif c.kind == 'badge' -%}
+    <span class="badge badge-{{ v | replace(' ', '-') }}">{{ v | fmt('badge') }}</span>
+  {%- elif c.kind == 'days' -%}
+    <span class="badge badge-plain {{ 'badge-warn' if v is not none and v <= 45 else 'badge-ok' }}">{{ v }} days</span>
+  {%- elif c.kind == 'money' and c.signed -%}
+    <span class="{{ 'neg' if v and v < 0 else '' }}">{{ v | fmt('money', true) }}</span>
+  {%- else -%}
+    {{ v | fmt(c.kind) }}
+  {%- endif -%}
+{% endmacro %}
+
+
+{% macro data_panel(s, export_url) %}
+  <section class="panel" id="{{ s.key }}">
+    <header class="panel-header">
+      <div>
+        <h2>{{ s.title }}</h2>
+        {% if s.note %}<p class="panel-note">{{ s.note }}</p>{% endif %}
+      </div>
+      <div class="panel-meta">
+        <span class="count">{{ s.rows | length }} row{{ '' if s.rows | length == 1 else 's' }}</span>
+        {% if s.rows %}<a class="link" href="{{ export_url }}">CSV</a>{% endif %}
+      </div>
+    </header>
+
+    {% if s.rows %}
+      <div class="table-wrap{{ ' is-tall' if s.rows | length > 12 }}">
+        <table>
+          <thead>
+            <tr>
+              {% for c in s.columns %}
+                <th scope="col" class="{{ 'text' if c.kind in ['text', 'badge', 'datetime', 'date', 'month'] else 'number' }}{{ ' bar-col' if c.kind == 'bar' }}">{{ c.label }}</th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in s.rows %}
+              <tr>
+                {% for c in s.columns %}
+                  <td class="{{ 'text' if c.kind in ['text', 'badge', 'datetime', 'date', 'month'] else 'number' }}{{ ' strong' if loop.first }}">{{ cell(row, c) }}</td>
+                {% endfor %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty">{{ s.empty }}</p>
+    {% endif %}
+    <p class="source">Source: <code>{{ s.query }}.sql</code></p>
+  </section>
+{% endmacro %}
