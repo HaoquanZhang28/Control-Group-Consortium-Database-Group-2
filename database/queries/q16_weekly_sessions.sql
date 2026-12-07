@@ -1,4 +1,3 @@
--- Weekly experiment sessions by status.
 SELECT
     date(e.startAt, 'weekday 0', '-6 days') AS week,
     SUM(e.eventStatus = 'completed') AS completed_sessions,
