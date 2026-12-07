@@ -1,6 +1,3 @@
--- Weekly cost: realized charges (finalized, with adjustments) and the
--- forecast for planned events (latest estimate per event and rate).
--- Uses the same rules as q07_project_costs, bucketed by the event's week.
 WITH
     realized AS (
         SELECT
