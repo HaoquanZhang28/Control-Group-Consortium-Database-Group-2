@@ -1,6 +1,3 @@
--- Weekly resource hours: research sessions vs. operational work.
--- One row per week (weeks start on Monday) that has at least one event.
--- Hours are counted per resource, so an event using two resources counts twice.
 SELECT
     date(e.startAt, 'weekday 0', '-6 days') AS week,
     ROUND(SUM(CASE WHEN e.eventType = 'experiment'
