@@ -39,9 +39,6 @@
   {% endif %}
 {% endmacro %}
 
-
-{# The first stat is the page's headline: it alone gets colour and the riso print.
-   Each stat is (label, value, kind) or (label, value, kind, hint). #}
 {% macro stat_cards(stats) %}
   <section class="stats" aria-label="Summary">
     {% for st in stats %}
@@ -60,8 +57,7 @@
 {% endmacro %}
 
 
-{# A line chart. Every coordinate comes from charts.line_chart() in Python;
-   this macro only writes SVG. Hover a point for its value (SVG <title>). #}
+{# A line chart#}
 {% macro line_chart(c, id) %}
   <section class="panel panel-feature" id="trend">
     <header class="panel-header">
@@ -102,7 +98,6 @@
           <text class="axis" x="{{ xl.x }}" y="{{ c.baseline + 24 }}" text-anchor="middle">{{ xl.label }}</text>
         {% endfor %}
 
-        {# Halftone fill under the main series only: the one thing to look at. #}
         <polygon class="area" points="{{ c.series[0].area }}" fill="url(#{{ id }}-dots)"/>
 
         {% for s in c.series | reverse %}
