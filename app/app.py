@@ -104,7 +104,7 @@ def total(rows, key):
     return sum((r.get(key) or 0) for r in rows)
 
 
-# Page builders: each returns stats and sections for its template
+# Page builders
 
 ACTIVE_PROJECTS_SQL = """
 SELECT COUNT(DISTINCT x.projectId)
