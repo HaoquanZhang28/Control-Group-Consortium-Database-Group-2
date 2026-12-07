@@ -1,13 +1,3 @@
-"""Control Group Consortium — Flask front end.
-
-Every page is rendered on the server from the SQL files in database/queries/.
-Filters are plain GET forms and exports are CSV downloads, so the site needs
-no JavaScript.
-
-Run from the project root:
-    flask --app app/app.py run
-"""
-
 import csv
 import io
 from datetime import date, datetime, timedelta
@@ -20,7 +10,7 @@ from db import close_db, run_query, scalar
 app = Flask(__name__)
 app.teardown_appcontext(close_db)
 
-# Defaults sit inside the sample data (events run 2026-04-01 to 2026-06-30),
+# Defaults set up!(events run 2026-04-01 to 2026-06-30)
 # so every page shows data the first time it is opened.
 DEFAULTS = {
     "start": date(2026, 4, 1),
@@ -44,14 +34,10 @@ NAV = [
     ("finance", "Costs & Funding"),
 ]
 
-
-# --------------------------------------------------------------------------
 # Filters
-# --------------------------------------------------------------------------
 
 def parse_filters(fields):
-    """Read the page's filter fields from the query string.
-    Invalid values fall back to the defaults and add a message for the page."""
+    """We make a design that invalid values fall back to the defaults and add a message to the page"""
     values, errors = {}, []
     for name in fields:
         raw = request.args.get(name, "").strip()
@@ -75,8 +61,8 @@ def parse_filters(fields):
 
 
 def sql_params(f):
-    """Turn filter values into the ISO-8601 strings the SQL files expect.
-    'To' is inclusive on screen, so the SQL end bound is the next midnight."""
+    """You can tell from the code that 'To' is inclusive on screen, 
+    so the SQL end bound is the next midnight, just a reminder."""
     p = {}
     if "start" in f:
         p["start"] = f"{f['start'].isoformat()}T00:00:00"
@@ -92,24 +78,19 @@ def sql_params(f):
 
 
 def form_values(f):
-    """Values to put back into the <input> elements."""
     out = {}
     for name, value in f.items():
         out[name] = value.strftime("%Y-%m-%dT%H:%M") if name == "at" else value.isoformat()
     return out
 
 
-# --------------------------------------------------------------------------
 # Table definitions
-# --------------------------------------------------------------------------
 
 def col(key, label, kind="text", **opts):
-    """kind: text, int, num, money, pct, datetime, badge, days, bar."""
     return {"key": key, "label": label, "kind": kind, **opts}
 
 
 def section(key, title, query, columns, rows, note="", empty="No records in this period."):
-    # Bars scaled to the column maximum need that maximum up front.
     for c in columns:
         if c["kind"] == "bar" and c.get("scale") == "max":
             c["max"] = max((r[c["key"]] or 0 for r in rows), default=0) or 1
@@ -123,9 +104,7 @@ def total(rows, key):
     return sum((r.get(key) or 0) for r in rows)
 
 
-# --------------------------------------------------------------------------
 # Page builders: each returns stats and sections for its template
-# --------------------------------------------------------------------------
 
 ACTIVE_PROJECTS_SQL = """
 SELECT COUNT(DISTINCT x.projectId)
@@ -382,10 +361,7 @@ PAGES = {
     },
 }
 
-
-# --------------------------------------------------------------------------
 # Template filters
-# --------------------------------------------------------------------------
 
 @app.template_filter("fmt")
 def fmt(value, kind="text", signed=False):
@@ -433,9 +409,7 @@ def inject_nav():
     return {"nav": NAV}
 
 
-# --------------------------------------------------------------------------
 # Routes
-# --------------------------------------------------------------------------
 
 @app.route("/")
 def overview():
