@@ -1,8 +1,5 @@
 """Line charts drawn on the server as SVG.
-
-Python works out every coordinate; the template only writes the <svg> tags.
-The browser needs no JavaScript: hovering a point shows its value through the
-SVG <title> element, and a <details> table lists the same numbers.
+AI helped with this code exclusively.
 """
 
 import math
