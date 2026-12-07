@@ -14,6 +14,7 @@ from datetime import date, datetime, timedelta
 
 from flask import Flask, Response, abort, render_template, request, url_for
 
+from charts import line_chart
 from db import close_db, run_query, scalar
 
 app = Flask(__name__)
@@ -139,16 +140,29 @@ WHERE eventStatus <> 'cancelled' AND startAt >= :start AND startAt < :end
 """
 
 
-def build_resources(p):
+def hours_chart(p, f, wide=True):
+    return line_chart(
+        run_query("q14_weekly_resource_hours", p),
+        [{"label": "Research", "keys": ["research_hours"], "style": "primary"},
+         {"label": "Operations", "keys": ["operations_hours"], "style": "secondary", "dashed": True}],
+        f["start"], f["end"], unit="hours", wide=wide,
+        title="Resource hours per week: research sessions vs. operational work",
+    ) | {"query": "q14_weekly_resource_hours", "heading": "Resource Hours per Week",
+         "note": "Hours each resource was booked, per week. Operations = setup, maintenance, calibration and similar work."}
+
+
+def build_resources(p, f):
     capacity = run_query("q01_resource_capacity", p)
     occupancy = run_query("q06_current_occupancy", p)
     workload = run_query("q03_maintenance_workload", p)
     occupied = len({r["resource"] for r in occupancy})
+    at = f["at"].strftime("%b %d, %H:%M")
     stats = [
-        ("Total resources", len(capacity), "int"),
-        ("Occupied at selected time", occupied, "int"),
-        ("Free at selected time", len(capacity) - occupied, "int"),
-        ("Operations events", total(workload, "event_count"), "int"),
+        ("In use right now", occupied, "int", f"of {len(capacity)} resources at {at}"),
+        ("Free right now", len(capacity) - occupied, "int", f"at {at}"),
+        ("Research hours booked", total(capacity, "booked_hours"), "num", "across all resources in the period"),
+        ("Operations events", total(workload, "event_count"), "int",
+         f"{fmt(total(workload, 'resource_hours'), 'num')} resource hours"),
     ]
     sections = [
         section("occupancy", "Occupancy at Selected Time", "q06_current_occupancy", [
@@ -175,18 +189,23 @@ def build_resources(p):
             col("assigned_staff_hours", "Staff hours", "num"),
         ], workload),
     ]
-    return stats, sections
+    return stats, sections, hours_chart(p, f)
 
 
-def build_research(p):
+def build_research(p, f):
     monthly = run_query("q02_monthly_activity", p)
     fairness = run_query("q05_request_fairness", p)
     collab = run_query("q11_collaboration", p)
+    done, planned, cancelled = (total(monthly, k) for k in
+                                ("completed_sessions", "planned_sessions", "cancelled_sessions"))
+    lowest = fairness[0] if fairness else None
     stats = [
-        ("Active projects", scalar(ACTIVE_PROJECTS_SQL, p), "int"),
-        ("Completed sessions", total(monthly, "completed_sessions"), "int"),
-        ("Planned sessions", total(monthly, "planned_sessions"), "int"),
-        ("Requesting institutions", len(fairness), "int"),
+        ("Completed sessions", done, "int", f"{planned} more planned"),
+        ("Active projects", scalar(ACTIVE_PROJECTS_SQL, p), "int", "with a session in the period"),
+        ("Cancellation rate", 100.0 * cancelled / (done + planned + cancelled) if done + planned + cancelled else None,
+         "pct", f"{cancelled} of {done + planned + cancelled} sessions"),
+        ("Lowest accommodation", lowest["accommodation_pct"] if lowest else None, "pct",
+         lowest["institution"] if lowest else "no requests"),
     ]
     sections = [
         section("monthly", "Monthly Activity", "q02_monthly_activity", [
@@ -212,18 +231,30 @@ def build_research(p):
             col("shared_amount", "Shared cost", "money"),
         ], collab, note="Projects whose members come from more than one institution."),
     ]
-    return stats, sections
+    chart = line_chart(
+        run_query("q16_weekly_sessions", p),
+        [{"label": "Completed", "keys": ["completed_sessions"], "style": "primary"},
+         {"label": "Planned", "keys": ["planned_sessions"], "style": "secondary", "dashed": True},
+         {"label": "Cancelled", "keys": ["cancelled_sessions"], "style": "tertiary"}],
+        f["start"], f["end"], title="Experiment sessions per week by status",
+    ) | {"query": "q16_weekly_sessions", "heading": "Experiment Sessions per Week",
+         "note": "Completed sessions are the record so far; planned sessions show what is booked ahead."}
+    return stats, sections, chart
 
 
-def build_staff(p):
+def build_staff(p, f):
     load = run_query("q04_staff_load", p)
     renewals = run_query("q10_qualification_renewals", p)
     access = run_query("q13_access_accountability", p)
+    attempts, denied = total(access, "access_attempts"), total(access, "denied")
     stats = [
-        ("Staff members", len(load), "int"),
-        ("Staff assignments", total(load, "assigned_events"), "int"),
-        ("Renewals due in 60 days", len(renewals), "int"),
-        ("Denied access attempts", total(access, "denied"), "int"),
+        ("Renewals due in 60 days", len(renewals), "int",
+         f"from {f['review']:%b %d, %Y}" + (f" · soonest in {min(r['days_remaining'] for r in renewals)} days" if renewals else "")),
+        ("Denied access attempts", denied, "int",
+         f"{fmt(100.0 * denied / attempts, 'pct')} of {attempts} attempts" if attempts else "no attempts"),
+        ("Staff assignments", total(load, "assigned_events"), "int", f"across {len(load)} staff members"),
+        ("Busiest staff member", max((r["workload_pct"] or 0 for r in load), default=None), "pct",
+         max(load, key=lambda r: r["workload_pct"] or 0)["staff_member"] + " · of available hours" if load else ""),
     ]
     sections = [
         section("load", "Staff Workload", "q04_staff_load", [
@@ -250,10 +281,17 @@ def build_staff(p):
             col("distinct_people", "People", "int"),
         ], access),
     ]
-    return stats, sections
+    chart = line_chart(
+        run_query("q17_weekly_access", p),
+        [{"label": "Denied", "keys": ["denied"], "style": "primary"},
+         {"label": "Granted", "keys": ["granted"], "style": "secondary", "dashed": True}],
+        f["start"], f["end"], title="Access attempts per week, denied vs. granted",
+    ) | {"query": "q17_weekly_access", "heading": "Access Attempts per Week",
+         "note": "Denied attempts are the ones to follow up; granted attempts give the scale."}
+    return stats, sections, chart
 
 
-def build_finance(p):
+def build_finance(p, f):
     costs = run_query("q07_project_costs", p)
     funding = run_query("q08_funding_exposure", p)
     billing = run_query("q09_billing_status", p)
@@ -261,11 +299,15 @@ def build_finance(p):
     for r in funding:
         used = (r["spent_amount"] or 0) + (r["forecast_amount"] or 0)
         r["used_pct"] = round(100.0 * used / r["budget"], 2) if r["budget"] else 0
+    realized, forecast = total(costs, "realized_amount"), total(costs, "forecast_amount")
+    budget = total(funding, "budget")
     stats = [
-        ("Realized cost", total(costs, "realized_amount"), "money"),
-        ("Forecast cost", total(costs, "forecast_amount"), "money"),
-        ("Remaining funding", total(funding, "remaining_amount"), "money"),
-        ("Outstanding invoices", total(billing, "outstanding_amount"), "money"),
+        ("Realized cost", realized, "money", f"+ {fmt(forecast, 'money')} forecast for planned sessions"),
+        ("Outstanding invoices", total(billing, "outstanding_amount"), "money",
+         f"of {fmt(total(billing, 'invoiced_amount'), 'money')} invoiced"),
+        ("Remaining funding", total(funding, "remaining_amount"), "money", f"of {fmt(budget, 'money')} total budget"),
+        ("Most committed fund", max((r["used_pct"] for r in funding), default=None), "pct",
+         max(funding, key=lambda r: r["used_pct"])["funding_source"] if funding else ""),
     ]
     sections = [
         section("costs", "Project Costs", "q07_project_costs", [
@@ -301,7 +343,16 @@ def build_finance(p):
             col("fee_amount", "Fees", "money"),
         ], adjustments),
     ]
-    return stats, sections
+    chart = line_chart(
+        run_query("q15_weekly_costs", p),
+        [{"label": "Realized", "keys": ["realized_amount"], "style": "primary"},
+         {"label": "Realized + forecast", "keys": ["realized_amount", "forecast_amount"],
+          "style": "secondary", "dashed": True}],
+        f["start"], f["end"], unit="money", cumulative=True, summary="last",
+        title="Cumulative project cost, realized vs. realized plus forecast",
+    ) | {"query": "q15_weekly_costs", "heading": "Cumulative Cost",
+         "note": "Running total by week. The gap between the lines is the forecast for planned sessions."}
+    return stats, sections, chart
 
 
 PAGES = {
@@ -391,7 +442,6 @@ def overview():
     filters, errors = parse_filters(["start", "end", "at"])
     p = sql_params(filters)
 
-    monthly = run_query("q02_monthly_activity", p)
     capacity = run_query("q01_resource_capacity", p)
     occupancy = run_query("q06_current_occupancy", p)
     load = run_query("q04_staff_load", p)
@@ -402,18 +452,13 @@ def overview():
 
     occupied = len({r["resource"] for r in occupancy})
     stats = [
-        ("Active projects", scalar(ACTIVE_PROJECTS_SQL, p), "int"),
-        ("Scheduled events", scalar(SCHEDULED_EVENTS_SQL, p), "int"),
-        ("Free resources now", len(capacity) - occupied, "int"),
-        ("Staff on assignment", sum(1 for r in load if r["assigned_events"]), "int"),
+        ("Scheduled events", scalar(SCHEDULED_EVENTS_SQL, p), "int", "research and operations, not cancelled"),
+        ("Active projects", scalar(ACTIVE_PROJECTS_SQL, p), "int", "with a session in the period"),
+        ("Resources in use now", occupied, "int",
+         f"of {len(capacity)} at {filters['at']:%b %d, %H:%M}"),
+        ("Staff on assignment", sum(1 for r in load if r["assigned_events"]), "int", f"of {len(load)} staff"),
     ]
-
-    # Stacked monthly bars: each month's sessions as a share of the busiest month.
-    busiest = max((r["completed_sessions"] + r["planned_sessions"] + r["cancelled_sessions"]
-                   for r in monthly), default=0) or 1
-    for r in monthly:
-        r["total"] = r["completed_sessions"] + r["planned_sessions"] + r["cancelled_sessions"]
-        r["scale"] = 100.0 / busiest
+    chart = hours_chart(p, filters, wide=False)
 
     lowest = fairness[0] if fairness else None
     attention = [
@@ -451,11 +496,47 @@ def overview():
     ]
 
     return render_template(
-        "index.html", active="overview", stats=stats, monthly=monthly,
+        "index.html", active="overview", stats=stats, chart=chart,
         attention=attention, modules=modules, errors=errors,
         filters=form_values(filters), filter_fields=["start", "end", "at"],
         filter_labels=FILTER_LABELS,
     )
+
+
+TEXT_KINDS = {"text", "badge", "datetime", "date", "month"}
+
+
+def sort_key(value):
+    """None always sorts last; text sorts case-insensitively."""
+    if value is None:
+        return (1, "")
+    return (0, value.lower() if isinstance(value, str) else value)
+
+
+def apply_sort(name, filters, sections):
+    """Sort one table from ?sort=<section>.<column>&dir=asc|desc and give every
+    column header the link that sorts by it. Returns the active sort args."""
+    sort = request.args.get("sort", "")
+    direction = request.args.get("dir", "")
+    skey, _, ckey = sort.partition(".")
+    if direction not in ("asc", "desc"):
+        skey = ckey = ""
+    base = form_values(filters)
+    active = {}
+    for s in sections:
+        for c in s["columns"]:
+            current = direction if (s["key"], c["key"]) == (skey, ckey) else None
+            if current:
+                s["rows"].sort(key=lambda r: sort_key(r.get(c["key"])), reverse=current == "desc")
+                # None stays last in both directions.
+                s["rows"].sort(key=lambda r: r.get(c["key"]) is None)
+                active = {"sort": sort, "dir": direction}
+            first = "asc" if c["kind"] in TEXT_KINDS else "desc"
+            nxt = ("asc" if current == "desc" else "desc") if current else first
+            c["sorted"] = current
+            c["sort_url"] = url_for("page", name=name, **base, sort=f"{s['key']}.{c['key']}",
+                                    dir=nxt) + f"#{s['key']}"
+    return active
 
 
 def build_page(name):
@@ -463,16 +544,18 @@ def build_page(name):
     if page is None:
         abort(404)
     filters, errors = parse_filters(page["filters"])
-    stats, sections = page["build"](sql_params(filters))
-    return page, filters, errors, stats, sections
+    stats, sections, chart = page["build"](sql_params(filters), filters)
+    sort = apply_sort(name, filters, sections)
+    return page, filters, errors, stats, sections, chart, sort
 
 
 @app.route("/<name>")
 def page(name):
-    page, filters, errors, stats, sections = build_page(name)
+    page, filters, errors, stats, sections, chart, sort = build_page(name)
     return render_template(
-        "section_page.html", active=name, page=page, stats=stats,
+        "section_page.html", active=name, page=page, stats=stats, chart=chart,
         sections=sections, errors=errors, filters=form_values(filters),
+        link_args=form_values(filters) | sort,
         filter_fields=page["filters"], filter_labels=FILTER_LABELS,
     )
 
@@ -480,7 +563,7 @@ def page(name):
 @app.route("/<name>/export.csv")
 def export(name):
     """CSV of one section (?section=key) or of every section on the page."""
-    page, filters, _errors, _stats, sections = build_page(name)
+    page, filters, _errors, _stats, sections, _chart, _sort = build_page(name)
     wanted = request.args.get("section")
     if wanted:
         sections = [s for s in sections if s["key"] == wanted]

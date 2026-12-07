@@ -3,11 +3,11 @@
 {% macro page_header(title, lede, export_url=None) %}
   <div class="page-header">
     <div>
-      <h1>{{ title }}</h1>
+      <h1 class="riso" data-text="{{ title }}">{{ title }}</h1>
       {% if lede %}<p class="lede">{{ lede }}</p>{% endif %}
     </div>
     {% if export_url %}
-      <a class="button button-ghost" href="{{ export_url }}">Export CSV</a>
+      <a class="button button-quiet" href="{{ export_url }}">Export CSV</a>
     {% endif %}
   </div>
 {% endmacro %}
@@ -40,14 +40,105 @@
 {% endmacro %}
 
 
+{# The first stat is the page's headline: it alone gets colour and the riso print.
+   Each stat is (label, value, kind) or (label, value, kind, hint). #}
 {% macro stat_cards(stats) %}
   <section class="stats" aria-label="Summary">
-    {% for label, value, kind in stats %}
-      <article class="stat">
-        <span class="stat-label">{{ label }}</span>
-        <strong class="stat-value">{{ value | fmt(kind) }}</strong>
+    {% for st in stats %}
+      {% set shown = st[1] | fmt(st[2]) %}
+      <article class="stat{{ ' is-hero' if loop.first }}">
+        <span class="stat-label">{{ st[0] }}</span>
+        {% if loop.first %}
+          <strong class="stat-value riso riso-drift" data-text="{{ shown }}">{{ shown }}</strong>
+        {% else %}
+          <strong class="stat-value">{{ shown }}</strong>
+        {% endif %}
+        {% if st | length > 3 and st[3] %}<span class="stat-hint">{{ st[3] }}</span>{% endif %}
       </article>
     {% endfor %}
+  </section>
+{% endmacro %}
+
+
+{# A line chart. Every coordinate comes from charts.line_chart() in Python;
+   this macro only writes SVG. Hover a point for its value (SVG <title>). #}
+{% macro line_chart(c, id) %}
+  <section class="panel panel-feature" id="trend">
+    <header class="panel-header">
+      <div>
+        <h2>{{ c.heading }}</h2>
+        {% if c.note %}<p class="panel-note">{{ c.note }}</p>{% endif %}
+      </div>
+    </header>
+
+    {% if c.empty %}
+      <p class="empty">No activity in this period.</p>
+    {% else %}
+      <ul class="chart-legend">
+        {% for s in c.series %}
+          <li class="legend-{{ s.style }}{{ ' is-dashed' if s.dashed }}">
+            <span class="swatch" aria-hidden="true"></span>{{ s.label }}
+            <strong>{{ s.summary }}</strong><span class="legend-unit">{{ c.summary_label }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+
+      <div class="chart-scroll">
+      <svg class="chart" viewBox="0 0 {{ c.width }} {{ c.height }}" role="img"
+           aria-labelledby="{{ id }}-title {{ id }}-desc">
+        <title id="{{ id }}-title">{{ c.title }}</title>
+        <desc id="{{ id }}-desc">{% for s in c.series %}{{ s.label }}: {{ s.summary }} {{ c.summary_label }}. {% endfor %}The data is also listed in the table below.</desc>
+        <defs>
+          <pattern id="{{ id }}-dots" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <circle cx="3" cy="3" r="1.3" class="halftone"/>
+          </pattern>
+        </defs>
+
+        {% for g in c.grid %}
+          <line class="grid{{ ' is-base' if loop.first }}" x1="{{ c.left }}" x2="{{ c.right }}" y1="{{ g.y }}" y2="{{ g.y }}"/>
+          <text class="axis" x="{{ c.left - 10 }}" y="{{ g.y + 4 }}" text-anchor="end">{{ g.label }}</text>
+        {% endfor %}
+        {% for xl in c.xlabels %}
+          <text class="axis" x="{{ xl.x }}" y="{{ c.baseline + 24 }}" text-anchor="middle">{{ xl.label }}</text>
+        {% endfor %}
+
+        {# Halftone fill under the main series only: the one thing to look at. #}
+        <polygon class="area" points="{{ c.series[0].area }}" fill="url(#{{ id }}-dots)"/>
+
+        {% for s in c.series | reverse %}
+          <polyline class="line line-{{ s.style }}{{ ' is-dashed' if s.dashed }}" points="{{ s.path }}"/>
+        {% endfor %}
+        {% for s in c.series | reverse %}
+          {% for pt in s.points %}
+            <circle class="point point-{{ s.style }}" cx="{{ pt.x }}" cy="{{ pt.y }}" r="{{ 5 if s.style == 'primary' else 3.5 }}">
+              <title>{{ pt.title }}</title>
+            </circle>
+          {% endfor %}
+        {% endfor %}
+
+        {% if c.peak %}
+          <text class="peak" x="{{ c.peak.x }}" y="{{ [c.peak.y - 14, 14] | max }}" text-anchor="{{ c.peak.anchor }}">{{ c.peak.label }}</text>
+        {% endif %}
+      </svg>
+      </div>
+
+      <details class="chart-data">
+        <summary>Show data</summary>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col" class="text">Week of</th>{% for s in c.series %}<th scope="col" class="number">{{ s.label }}</th>{% endfor %}</tr></thead>
+            <tbody>
+              {% for r in c.table %}
+                <tr><td class="text">{{ r.week }}</td>{% for v in r["values"] %}<td class="number">{{ v }}</td>{% endfor %}</tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    {% endif %}
+    {% if c.partial and not c.empty %}
+      <p class="chart-footnote">Partial week{{ 's' if c.partial | length > 1 }}, so lower by design: {{ c.partial | join(' and ') }}.</p>
+    {% endif %}
   </section>
 {% endmacro %}
 
@@ -92,7 +183,12 @@
           <thead>
             <tr>
               {% for c in s.columns %}
-                <th scope="col" class="{{ 'text' if c.kind in ['text', 'badge', 'datetime', 'date', 'month'] else 'number' }}{{ ' bar-col' if c.kind == 'bar' }}">{{ c.label }}</th>
+                <th scope="col" class="{{ 'text' if c.kind in ['text', 'badge', 'datetime', 'date', 'month'] else 'number' }}{{ ' bar-col' if c.kind == 'bar' }}"
+                    {% if c.sorted %}aria-sort="{{ 'ascending' if c.sorted == 'asc' else 'descending' }}"{% endif %}>
+                  {%- if c.sort_url -%}
+                    <a class="sort{{ ' is-' ~ c.sorted if c.sorted }}" href="{{ c.sort_url }}" title="Sort by {{ c.label }}">{{ c.label }}<span class="sort-mark" aria-hidden="true"></span></a>
+                  {%- else -%}{{ c.label }}{%- endif -%}
+                </th>
               {% endfor %}
             </tr>
           </thead>
@@ -110,6 +206,5 @@
     {% else %}
       <p class="empty">{{ s.empty }}</p>
     {% endif %}
-    <p class="source">Source: <code>{{ s.query }}.sql</code></p>
   </section>
 {% endmacro %}

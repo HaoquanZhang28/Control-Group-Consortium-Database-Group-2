@@ -4,16 +4,19 @@
 {% block title %}{{ page.title }} · Control Group Consortium{% endblock %}
 
 {% block content %}
-  {{ ui.page_header(page.title, page.lede, url_for('export', name=active, **filters)) }}
+  {{ ui.page_header(page.title, page.lede, url_for('export', name=active, **link_args)) }}
   {{ ui.filter_bar(filter_fields, filters, filter_labels, url_for('page', name=active)) }}
   {{ ui.messages(errors) }}
   {{ ui.stat_cards(stats) }}
 
+  {% if chart %}{{ ui.line_chart(chart, active ~ '-trend') }}{% endif %}
+
   <nav class="jump" aria-label="On this page">
+    <span>On this page</span>
     {% for s in sections %}<a href="#{{ s.key }}">{{ s.title }}</a>{% endfor %}
   </nav>
 
   {% for s in sections %}
-    {{ ui.data_panel(s, url_for('export', name=active, section=s.key, **filters)) }}
+    {{ ui.data_panel(s, url_for('export', name=active, section=s.key, **link_args)) }}
   {% endfor %}
 {% endblock %}

@@ -1,29 +1,31 @@
 /* ==========================================================================
    Control Group Consortium — stylesheet
-   Look: a risograph-printed lab ledger. Ultramarine ink instead of black,
-   lilac paper, fluorescent orange + acid yellow + hot pink spot colours,
-   hard edges and hard shadows.
-   Fonts: Big Shoulders Display (headlines), Libre Caslon Text (body),
-   Martian Mono (numbers and labels).
-   All colours are tokens on :root, redefined for dark mode.
+   Look: a risograph-printed lab ledger. Ultramarine ink instead of black
+   on pale paper. Light theme only.
+   Colour has one job each, so the eye knows where to land:
+     yellow  = the page's headline figure (one per page)
+     orange  = the main data line and the main action button
+     pink    = a real warning
+   Everything else is ink on paper.
+   Fonts: Big Shoulders Display (headlines), Libre Caslon Text (body and
+   labels), Martian Mono (numbers).
    ========================================================================== */
 
 :root {
   color-scheme: light;
 
-  --bg: #e7e1f3;           /* lilac paper */
-  --surface: #f6f3fb;
-  --surface-2: #dcd3ee;
+  --bg: #f1eef7;           /* pale lilac paper */
+  --surface: #ffffff;
+  --surface-2: #ebe6f4;
   --ink: #1c1a73;          /* ultramarine ink, used for all text */
-  --muted: #4b4892;
-  --faint: #7c79b3;
-  --line: rgba(28, 26, 115, 0.22);
+  --muted: #4f4c8c;
+  --faint: #8582b8;
+  --line: rgba(28, 26, 115, 0.16);
   --line-strong: #1c1a73;
-  --dot: rgba(28, 26, 115, 0.13);
 
-  --header: #1c1a73;
-  --header-ink: #f2ff5b;
-  --header-muted: #b9b5f0;
+  --header: var(--bg);
+  --header-ink: #1c1a73;
+  --header-muted: #4f4c8c;
 
   --accent: #ff5b2e;       /* fluorescent orange */
   --accent-ink: #1c1a73;
@@ -45,33 +47,6 @@
   --radius: 0;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-
-    --bg: #121039;
-    --surface: #1a1850;
-    --surface-2: #26236e;
-    --ink: #ece8ff;
-    --muted: #bcb7ee;
-    --faint: #8c87cc;
-    --line: rgba(236, 232, 255, 0.18);
-    --line-strong: #ece8ff;
-    --dot: rgba(236, 232, 255, 0.07);
-
-    --header: #f2ff5b;     /* the header flips to acid yellow */
-    --header-ink: #1c1a73;
-    --header-muted: #4b4892;
-
-    --accent: #ff6a3d;
-    --accent-ink: #1c1a73;
-    --accent-soft: #4a2340;
-    --warn: #ff6fae;
-    --warn-soft: #4b1c45;
-    --shadow: 5px 5px 0 #000;
-  }
-}
-
 /* ---------- Base ---------- */
 
 *,
@@ -91,12 +66,10 @@ body {
   display: flex;
   flex-direction: column;
   background-color: var(--bg);
-  background-image: radial-gradient(var(--dot) 1px, transparent 1.2px);
-  background-size: 16px 16px;
   color: var(--ink);
   font-family: var(--serif);
-  font-size: 16px;
-  line-height: 1.5;
+  font-size: 17px;
+  line-height: 1.55;
 }
 
 ::selection {
@@ -140,7 +113,7 @@ code {
 .site-header {
   background: var(--header);
   color: var(--header-ink);
-  border-bottom: 3px solid var(--accent);
+  border-bottom: 2px solid var(--line-strong);
 }
 
 .header-inner {
@@ -161,32 +134,66 @@ code {
   text-decoration: none;
 }
 
-/* Two overlapping riso circles, slightly out of register */
+/* Logo: a placebo capsule (the control group's pill), printed out of
+   register, inside a ring of text that turns slowly. Inline SVG + CSS. */
 .brand-mark {
-  position: relative;
-  width: 34px;
-  height: 26px;
+  width: 56px;
+  height: 56px;
+  flex: 0 0 auto;
+  overflow: visible;
 }
 
-.brand-mark::before,
-.brand-mark::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
+.brand-mark .ring {
+  transform-box: view-box;
+  transform-origin: 50px 50px;
+  animation: brand-spin 24s linear infinite;
 }
 
-.brand-mark::before {
-  left: 0;
-  background: var(--accent);
+.brand-mark .ring text {
+  font-family: var(--mono);
+  font-size: 8.6px;
+  font-weight: 700;
+  fill: var(--header-ink);
 }
 
-.brand-mark::after {
-  left: 9px;
-  border: 2px solid var(--accent);
-  background: transparent;
+.brand-mark .capsule {
+  transform-box: view-box;
+  transform-origin: 50px 50px;
+  transform: rotate(-38deg);
+  transition: transform 0.5s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+
+.brand:hover .brand-mark .capsule,
+.brand:focus-visible .brand-mark .capsule {
+  transform: rotate(142deg);
+}
+
+.brand-mark .misprint { fill: var(--pink); }
+.brand-mark .half-a   { fill: var(--accent); }
+.brand-mark .half-b   { fill: var(--header-ink); }
+.brand-mark .dot      { fill: var(--surface); }
+
+.brand-mark .outline {
+  fill: none;
+  stroke: var(--header-ink);
+  stroke-width: 2.5;
+}
+
+.brand-mark .shine {
+  fill: none;
+  stroke: var(--surface);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  opacity: 0.85;
+}
+
+@keyframes brand-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-mark .ring { animation: none; }
+  .brand-mark .capsule { transition: none; }
 }
 
 .brand-text {
@@ -220,27 +227,22 @@ code {
 }
 
 .site-nav a {
-  padding: 8px 12px;
+  padding: 10px 12px;
+  border-bottom: 3px solid transparent;
   color: var(--header-muted);
-  font-family: var(--mono);
-  font-size: 0.72rem;
-  font-weight: 500;
-  letter-spacing: 0.04em;
+  font-size: 1rem;
   text-decoration: none;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
 .site-nav a:hover {
   color: var(--header-ink);
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 5px;
+  border-bottom-color: var(--line);
 }
 
 .site-nav a.active {
-  background: var(--header-ink);
-  color: var(--header);
+  border-bottom-color: var(--accent);
+  color: var(--header-ink);
   font-weight: 700;
 }
 
@@ -260,12 +262,9 @@ main {
   width: min(1180px, 100% - 32px);
   margin: 0 auto;
   padding: 18px 0 28px;
-  border-top: 2px solid var(--line-strong);
+  border-top: 1px solid var(--line);
   color: var(--muted);
-  font-family: var(--mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 0.9rem;
 }
 
 /* ---------- Page header ---------- */
@@ -280,18 +279,16 @@ main {
 
 /* Headline printed in two passes: ink on top, orange slightly offset */
 .page-header h1 {
-  font-size: clamp(3rem, 9vw, 6rem);
+  font-size: clamp(2.6rem, 6vw, 4.2rem);
   font-weight: 900;
   letter-spacing: -0.005em;
-  text-shadow: 4px 3px 0 var(--accent);
 }
 
 .lede {
-  max-width: 58ch;
-  margin-top: 14px;
+  max-width: 60ch;
+  margin-top: 12px;
   color: var(--muted);
-  font-size: 1.02rem;
-  font-style: italic;
+  font-size: 1.12rem;
 }
 
 /* ---------- Buttons & links ---------- */
@@ -308,9 +305,9 @@ main {
   color: var(--accent-ink);
   box-shadow: 3px 3px 0 var(--line-strong);
   font-family: var(--mono);
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   text-decoration: none;
   text-transform: uppercase;
   white-space: nowrap;
@@ -328,11 +325,6 @@ main {
   box-shadow: 0 0 0 var(--line-strong);
 }
 
-.button-ghost {
-  background: var(--yellow);
-  color: #1c1a73;
-}
-
 .button-quiet {
   background: transparent;
   color: var(--ink);
@@ -347,20 +339,16 @@ main {
 
 .link {
   color: var(--ink);
-  font-family: var(--mono);
-  font-size: 0.68rem;
+  font-size: 0.95rem;
   font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
   text-decoration: underline;
   text-decoration-color: var(--accent);
-  text-decoration-thickness: 3px;
+  text-decoration-thickness: 2px;
   text-underline-offset: 4px;
 }
 
 .link:hover {
-  background: var(--yellow);
-  color: #1c1a73;
+  text-decoration-thickness: 3px;
 }
 
 /* ---------- Filters ---------- */
@@ -370,10 +358,9 @@ main {
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 16px;
-  margin-bottom: 28px;
-  padding: 16px 18px;
-  border: 2px dashed var(--line-strong);
-  background: var(--surface);
+  margin-bottom: 32px;
+  padding: 0 0 20px;
+  border-bottom: 1px solid var(--line);
 }
 
 .field {
@@ -385,23 +372,19 @@ main {
 
 .field span {
   color: var(--muted);
-  font-family: var(--mono);
-  font-size: 0.62rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 0.95rem;
 }
 
 .field input {
   width: 100%;
   height: 40px;
   padding: 0 10px;
-  border: 2px solid var(--line-strong);
+  border: 1.5px solid var(--line-strong);
   border-radius: 0;
-  background: var(--bg);
+  background: var(--surface);
   color: var(--ink);
   font-family: var(--mono);
-  font-size: 0.78rem;
+  font-size: 0.86rem;
 }
 
 .field input:focus {
@@ -428,37 +411,40 @@ main {
 
 .stats {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* The headline column is wider so a figure like $367,962 fits on one line. */
+  grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
   gap: 18px;
   margin-bottom: 32px;
 }
 
+/* Visual hierarchy: three stats are plain ink on paper; only the first
+   (the page's headline) gets colour, a hard shadow and the riso print. */
 .stat {
-  padding: 16px 18px 18px;
+  padding: 14px 0 0;
+  border-top: 2px solid var(--line-strong);
+  color: var(--ink);
+}
+
+.stat.is-hero {
+  grid-row: span 1;
+  padding: 18px 20px 20px;
   border: 2px solid var(--line-strong);
   background: var(--yellow);
   color: var(--card-ink);
   box-shadow: var(--shadow);
 }
 
-.stat:nth-child(2) { background: var(--peach); }
-.stat:nth-child(3) { background: var(--mint); }
-.stat:nth-child(4) { background: #ffb3d6; }
-
 .stat-label {
   display: block;
-  font-family: var(--mono);
-  font-size: 0.6rem;
+  font-size: 1rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .stat-value {
   display: block;
-  margin-top: 12px;
+  margin-top: 10px;
   font-family: var(--mono);
-  font-size: clamp(1.3rem, 2.6vw, 1.9rem);
+  font-size: clamp(1.4rem, 2.4vw, 1.8rem);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.03em;
@@ -466,46 +452,63 @@ main {
   overflow-wrap: anywhere;
 }
 
+.is-hero .stat-value {
+  font-size: clamp(2.2rem, 4vw, 3rem);
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+.stat-hint {
+  display: block;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+
+.is-hero .stat-hint {
+  color: var(--card-ink);
+}
+
 /* ---------- Jump links ---------- */
 
 .jump {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  align-items: baseline;
+  gap: 6px 22px;
   margin-bottom: 24px;
+  font-size: 1rem;
+}
+
+.jump span {
+  color: var(--muted);
 }
 
 .jump a {
-  padding: 6px 10px;
-  border: 1.5px solid var(--line-strong);
   color: var(--ink);
-  font-family: var(--mono);
-  font-size: 0.62rem;
-  font-weight: 500;
-  letter-spacing: 0.05em;
-  text-decoration: none;
-  text-transform: uppercase;
-}
-
-.jump a::before {
-  content: "↓ ";
-  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 4px;
 }
 
 .jump a:hover {
-  background: var(--yellow);
-  color: #1c1a73;
+  text-decoration-color: var(--accent);
 }
 
 /* ---------- Panels & tables ---------- */
 
 .panel {
   margin-bottom: 32px;
-  padding: 22px 24px 14px;
-  border: 2px solid var(--line-strong);
+  padding: 24px 26px 16px;
+  border: 1px solid var(--line);
   background: var(--surface);
-  box-shadow: var(--shadow);
   scroll-margin-top: 16px;
+}
+
+.panel-feature {
+  border: 2px solid var(--line-strong);
+  box-shadow: var(--shadow);
 }
 
 .panel-header {
@@ -517,15 +520,14 @@ main {
 }
 
 .panel-header h2 {
-  font-size: 1.9rem;
+  font-size: 1.8rem;
   font-weight: 800;
 }
 
 .panel-note {
   margin-top: 6px;
   color: var(--muted);
-  font-size: 0.9rem;
-  font-style: italic;
+  font-size: 1rem;
 }
 
 .panel-meta {
@@ -536,20 +538,14 @@ main {
 }
 
 .count {
-  padding: 3px 7px;
-  background: var(--ink);
-  color: var(--bg);
-  font-family: var(--mono);
-  font-size: 0.6rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  color: var(--muted);
+  font-size: 0.95rem;
 }
 
 .table-wrap {
   overflow-x: auto;
-  margin: 0 -24px;
-  padding: 0 24px;
+  margin: 0 -26px;
+  padding: 0 26px;
 }
 
 .table-wrap.is-tall {
@@ -560,13 +556,13 @@ main {
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.92rem;
+  font-size: 1rem;
 }
 
 th,
 td {
-  padding: 10px 12px;
-  border-bottom: 1px dashed var(--line);
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--line);
   white-space: nowrap;
 }
 
@@ -587,11 +583,8 @@ th {
   background: var(--surface);
   border-bottom: 2px solid var(--line-strong);
   color: var(--ink);
-  font-family: var(--mono);
-  font-size: 0.58rem;
+  font-size: 0.95rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .text {
@@ -604,7 +597,7 @@ th {
 
 td.number {
   font-family: var(--mono);
-  font-size: 0.76rem;
+  font-size: 0.88rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -618,8 +611,7 @@ td.text {
 }
 
 tbody tr:hover td {
-  background: var(--yellow);
-  color: #1c1a73;
+  background: var(--surface-2);
 }
 
 tbody tr:last-child td {
@@ -627,34 +619,15 @@ tbody tr:last-child td {
 }
 
 .neg {
-  color: var(--accent);
+  color: var(--warn);
   font-weight: 700;
 }
 
 .empty {
   padding: 32px 0;
-  color: var(--faint);
-  font-family: var(--display);
-  font-size: 1.4rem;
-  font-weight: 600;
-  text-align: center;
-  text-transform: uppercase;
-}
-
-.source {
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 2px solid var(--line-strong);
   color: var(--muted);
-  font-family: var(--mono);
-  font-size: 0.6rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.source code {
-  font-size: 1em;
-  text-transform: none;
+  font-size: 1.05rem;
+  text-align: center;
 }
 
 /* Inline bar inside a table cell: hatched like a halftone */
@@ -673,19 +646,14 @@ tbody tr:last-child td {
 .bar {
   flex: 1 1 auto;
   max-width: 120px;
-  height: 12px;
-  border: 1.5px solid var(--line-strong);
-  background: transparent;
+  height: 10px;
+  background: var(--surface-2);
 }
 
 .bar > span {
   display: block;
   height: 100%;
-  background: repeating-linear-gradient(
-    -45deg,
-    var(--accent) 0 3px,
-    transparent 3px 5px
-  );
+  background: var(--muted);
 }
 
 .bar-cell .num {
@@ -693,7 +661,7 @@ tbody tr:last-child td {
 }
 
 .bar-cell.is-warn .bar > span {
-  background: var(--pink);
+  background: var(--warn);
 }
 
 .bar-cell.is-warn .num {
@@ -701,41 +669,33 @@ tbody tr:last-child td {
   font-weight: 700;
 }
 
-tbody tr:hover .bar-cell.is-warn .num {
-  color: #1c1a73;
-}
 
 /* Badges: little rubber stamps */
 
 .badge {
   display: inline-block;
-  padding: 2px 7px;
-  border: 1.5px solid currentColor;
-  font-family: var(--mono);
-  font-size: 0.58rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  padding: 1px 8px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-transform: capitalize;
 }
 
 .badge-plain {
-  text-transform: uppercase;
+  text-transform: none;
 }
 
-.badge-experiment,
-.badge-facility,
+/* Category badges stay neutral; only status badges get colour. */
 .badge-ok {
-  border-color: #1c1a73;
-  background: var(--mint);
-  color: #1c1a73;
+  border-color: var(--line);
+  color: var(--muted);
 }
 
-.badge-maintenance,
-.badge-inspection,
 .badge-warn {
-  border-color: #1c1a73;
-  background: #ffb3d6;
-  color: #1c1a73;
+  border-color: var(--warn);
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-weight: 700;
 }
 
 /* ---------- Overview ---------- */
@@ -748,86 +708,6 @@ tbody tr:hover .bar-cell.is-warn .num {
 
 .overview-grid .panel {
   margin-bottom: 0;
-}
-
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  margin: 0 0 18px;
-  padding: 0;
-  list-style: none;
-  font-family: var(--mono);
-  font-size: 0.6rem;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.legend li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.key {
-  width: 14px;
-  height: 14px;
-  border: 1.5px solid var(--line-strong);
-}
-
-.key-completed,
-.seg-completed {
-  background: var(--accent);
-}
-
-.key-planned,
-.seg-planned {
-  background: repeating-linear-gradient(-45deg, var(--ink) 0 2px, transparent 2px 5px);
-}
-
-.key-cancelled,
-.seg-cancelled {
-  background: repeating-linear-gradient(90deg, var(--pink) 0 2px, transparent 2px 6px);
-}
-
-.month-chart {
-  display: grid;
-  gap: 14px;
-  padding-bottom: 10px;
-}
-
-.month-row {
-  display: grid;
-  grid-template-columns: 80px 1fr 40px;
-  align-items: center;
-  gap: 12px;
-}
-
-.month-label {
-  font-family: var(--mono);
-  font-size: 0.66rem;
-  font-weight: 500;
-  text-transform: uppercase;
-}
-
-.stack {
-  display: flex;
-  height: 30px;
-  border: 2px solid var(--line-strong);
-  background: var(--bg);
-}
-
-.seg {
-  height: 100%;
-}
-
-.seg + .seg {
-  border-left: 2px solid var(--line-strong);
-}
-
-.month-total {
-  text-align: right;
-  font-weight: 700;
 }
 
 .attention {
@@ -849,9 +729,9 @@ tbody tr:hover .bar-cell.is-warn .num {
   text-decoration: none;
 }
 
-.attention a:hover {
-  background: var(--yellow);
-  color: #1c1a73;
+.attention a:hover .attention-label {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 .attention-dot {
@@ -861,25 +741,33 @@ tbody tr:hover .bar-cell.is-warn .num {
 }
 
 .attention a.is-warn .attention-dot {
-  background: var(--pink);
+  border-color: var(--warn);
+  background: var(--warn);
   transform: rotate(45deg);
 }
 
+.attention a:not(.is-warn) {
+  color: var(--muted);
+}
+
 .attention-label {
-  font-size: 0.95rem;
+  font-size: 1rem;
+}
+
+.attention a.is-warn .attention-value {
+  color: var(--warn);
 }
 
 .attention-value {
   font-family: var(--mono);
-  font-size: 0.95rem;
+  font-size: 1rem;
   font-variant-numeric: tabular-nums;
 }
 
 .section-title {
   margin: 56px 0 20px;
-  font-size: 2.6rem;
+  font-size: 2.2rem;
   font-weight: 900;
-  text-shadow: 3px 2px 0 var(--accent);
 }
 
 .modules {
@@ -893,15 +781,14 @@ tbody tr:hover .bar-cell.is-warn .num {
   flex-direction: column;
   gap: 10px;
   padding: 18px 20px 20px;
-  border: 2px solid var(--line-strong);
+  border: 1px solid var(--line);
   background: var(--surface);
   text-decoration: none;
-  transition: transform 0.1s, box-shadow 0.1s, background-color 0.1s;
+  transition: transform 0.1s, box-shadow 0.1s, border-color 0.1s;
 }
 
 .module:hover {
-  background: var(--yellow);
-  color: #1c1a73;
+  border-color: var(--line-strong);
   box-shadow: var(--shadow);
   transform: translate(-3px, -3px);
 }
@@ -913,7 +800,7 @@ tbody tr:hover .bar-cell.is-warn .num {
   font-size: 4rem;
   font-weight: 900;
   line-height: 0.85;
-  -webkit-text-stroke: 2px var(--accent);
+  -webkit-text-stroke: 1.5px var(--faint);
 }
 
 .module h3 {
@@ -922,14 +809,13 @@ tbody tr:hover .bar-cell.is-warn .num {
 
 .module p {
   flex: 1;
-  font-size: 0.92rem;
+  color: var(--muted);
+  font-size: 1rem;
 }
 
 .module-queries {
-  font-family: var(--mono);
-  font-size: 0.58rem;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  color: var(--faint);
+  font-size: 0.9rem;
 }
 
 /* ---------- 404 ---------- */
@@ -942,7 +828,6 @@ tbody tr:hover .bar-cell.is-warn .num {
 .not-found h1 {
   margin-bottom: 12px;
   font-size: clamp(2.6rem, 7vw, 4.5rem);
-  text-shadow: 4px 3px 0 var(--accent);
 }
 
 .not-found .button {
@@ -968,6 +853,11 @@ tbody tr:hover .bar-cell.is-warn .num {
 
   .overview-grid {
     grid-template-columns: 1fr;
+  }
+
+  /* Two columns: the headline figure gets the whole first row. */
+  .stat.is-hero {
+    grid-column: 1 / -1;
   }
 }
 
@@ -1008,7 +898,6 @@ tbody tr:hover .bar-cell.is-warn .num {
 
   .panel {
     padding: 18px 16px 12px;
-    box-shadow: 4px 4px 0 var(--line-strong);
   }
 
   .table-wrap {
@@ -1022,16 +911,284 @@ tbody tr:hover .bar-cell.is-warn .num {
     gap: 12px;
   }
 
-  .stat {
+  .stat.is-hero {
     padding: 12px 12px 14px;
     box-shadow: 3px 3px 0 var(--line-strong);
   }
 
   .stat-value {
-    font-size: 1.05rem;
+    font-size: 1.3rem;
+  }
+
+  .is-hero .stat-value {
+    font-size: 1.8rem;
   }
 
   .modules {
     grid-template-columns: 1fr;
   }
+}
+
+/* ==========================================================================
+   Riso overprint — pure CSS, after the "Riso-Press" text effect.
+   The real text stays still (ink). ::before copies it (data-text) as a
+   halftone plate in --plate, printed out of register behind it; ::after
+   lays pale dots over the ink so the coverage looks uneven, like a print.
+   Usage: <h1 class="riso riso-drift" data-text="Same text">Same text</h1>
+   ========================================================================== */
+
+.riso {
+  --plate: var(--accent);
+  --dx: 4px;
+  --dy: 3px;
+  --grain: 3px;
+  position: relative;
+  isolation: isolate;
+}
+
+.riso::before,
+.riso::after {
+  content: attr(data-text);
+  content: attr(data-text) / "";   /* decorative copy: screen readers skip it */
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: transparent;
+  -webkit-text-stroke: 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+/* The second plate: halftone dots with holes, offset from the ink */
+.riso::before {
+  z-index: -1;
+  background-image: radial-gradient(circle, transparent 0 calc(var(--grain) * 0.2), var(--plate) calc(var(--grain) * 0.3));
+  background-size: var(--grain) var(--grain);
+  transform: translate(var(--dx), var(--dy));
+}
+
+/* Paper showing through the ink */
+.riso::after {
+  background-image: radial-gradient(circle, var(--surface) 0 calc(var(--grain) * 0.22), transparent calc(var(--grain) * 0.32));
+  background-size: var(--grain) var(--grain);
+  opacity: 0.4;
+}
+
+/* Big titles: the plate drifts slowly in and out of register */
+.riso-drift::before {
+  animation: riso-register 5s ease-in-out infinite;
+}
+
+@keyframes riso-register {
+  0%, 100% { transform: translate(var(--dx), var(--dy)); }
+  45%      { transform: translate(calc(var(--dx) * -1), calc(var(--dy) * 0.3)); }
+  70%      { transform: translate(calc(var(--dx) * 0.5), calc(var(--dy) * -1)); }
+}
+
+/* Small pieces: the plate jumps to the other side on hover */
+.riso-hover::before {
+  transition: transform 0.3s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+
+.brand:hover .riso-hover::before,
+.module:hover .riso-hover::before,
+.stat:hover .riso-hover::before {
+  transform: translate(calc(var(--dx) * -1), calc(var(--dy) * -1));
+}
+
+/* Where each one is used */
+.brand-text .riso        { --dx: 2px; --dy: 2px; --grain: 2px; }
+.page-header h1.riso     { --dx: 3px; --dy: 2px; }
+.module-index.riso       { --plate: var(--pink); --dx: 5px; --dy: 4px; }
+.module-index.riso::before { opacity: 0; transition: opacity 0.2s, transform 0.3s cubic-bezier(0.3, 1.8, 0.5, 1); }
+.module:hover .module-index.riso::before { opacity: 1; }
+.stat-value.riso         { --dx: 2px; --dy: 2px; --grain: 2px; }
+.stat-value.riso::after  { background-image: radial-gradient(circle, #fff 0 0.45px, transparent 0.65px); }
+.section-title.riso      { --dx: 3px; --dy: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .riso-drift::before { animation: none; }
+  .riso-hover::before { transition: none; }
+}
+
+/* ==========================================================================
+   Line chart (SVG written by the server; see app/charts.py)
+   The main series is the orange line with a halftone fill: the one thing
+   the eye should land on. Other series are thinner ink lines.
+   ========================================================================== */
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.chart-legend li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+.chart-legend strong {
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.legend-primary strong {
+  font-size: 1.25rem;
+}
+
+.legend-unit {
+  font-size: 0.9rem;
+}
+
+.swatch {
+  align-self: center;
+  width: 22px;
+  height: 0;
+  border-top: 2px solid var(--ink);
+}
+
+.legend-primary .swatch { border-top: 4px solid var(--accent); }
+.legend-tertiary .swatch { border-top-color: var(--faint); }
+.chart-legend .is-dashed .swatch { border-top-style: dashed; }
+
+svg.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.chart .grid {
+  stroke: var(--line);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+}
+
+.chart .grid.is-base {
+  stroke: var(--line-strong);
+  stroke-width: 2;
+  stroke-dasharray: none;
+}
+
+.chart .axis {
+  fill: var(--muted);
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+.chart .halftone { fill: var(--accent); }
+.chart .area { opacity: 0.55; }
+
+.chart .line {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.chart .line-primary   { stroke: var(--accent); stroke-width: 4; }
+.chart .line-secondary { stroke: var(--ink); stroke-width: 2; }
+.chart .line-tertiary  { stroke: var(--faint); stroke-width: 2; }
+.chart .line.is-dashed { stroke-dasharray: 7 6; }
+
+.chart .point {
+  stroke-width: 2;
+  cursor: help;
+}
+
+.chart .point-primary   { fill: var(--surface); stroke: var(--accent); stroke-width: 3; }
+.chart .point-secondary { fill: var(--surface); stroke: var(--ink); }
+.chart .point-tertiary  { fill: var(--surface); stroke: var(--faint); }
+
+.chart .point:hover {
+  fill: var(--yellow);
+  stroke: var(--ink);
+  r: 7;
+}
+
+.chart .peak {
+  fill: var(--ink);
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 5px;
+}
+
+/* "Show data": the chart's numbers as a table, no JavaScript (<details>) */
+.chart-data {
+  margin-top: 14px;
+}
+
+.chart-data summary {
+  width: fit-content;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.chart-data[open] summary {
+  margin-bottom: 8px;
+}
+
+/* Sortable column headers: plain links back to the server */
+th a.sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: inherit;
+  text-decoration: none;
+}
+
+th.number a.sort {
+  justify-content: flex-end;
+}
+
+th a.sort:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.sort-mark::after {
+  content: "↕";
+  color: var(--faint);
+  font-size: 0.9em;
+}
+
+.sort.is-asc .sort-mark::after  { content: "↑"; color: var(--accent); }
+.sort.is-desc .sort-mark::after { content: "↓"; color: var(--accent); }
+
+.chart-footnote {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+/* On narrow screens the chart keeps a readable size and scrolls sideways. */
+.chart-scroll {
+  overflow-x: auto;
+}
+
+@media (max-width: 760px) {
+  svg.chart {
+    min-width: 640px;
+  }
+}
+
+/* Grid items may not grow past the screen to fit a wide chart. */
+.overview-grid > *,
+.panel {
+  min-width: 0;
 }
